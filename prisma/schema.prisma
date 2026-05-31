@@ -1,0 +1,122 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model WebUser {
+  id         Int       @id @default(autoincrement())
+  username   String    @unique @db.VarChar(64)
+  password   String    @db.VarChar(255)
+  role       String    @default("staff") @db.VarChar(10)
+  email      String?   @db.VarChar(255)
+  real_name  String?   @db.VarChar(255)
+  avatar     String?   @db.VarChar(255)
+  steam_id   String?   @db.VarChar(64)
+  created_at DateTime  @default(now()) @db.Timestamp(0)
+
+  tickets    WebTicket[]
+  messages   WebTicketMessage[]
+  logs       WebLog[]
+
+  @@map("web_users")
+}
+
+model AdminServidor {
+  id          Int       @id @default(autoincrement())
+  nickname    String    @db.VarChar(64)
+  auth        String    @unique @db.VarChar(64)
+  password    String?   @db.VarChar(64)
+  access      String    @db.VarChar(32)
+  flags       String    @db.VarChar(32)
+  server_port Int       @default(0)
+  created_at  DateTime  @default(now()) @db.Timestamp(0)
+  expires_at  DateTime? @db.Date
+
+  @@map("admins_servidor")
+}
+
+model WebServer {
+  id        Int      @id @default(autoincrement())
+  ip        String   @db.VarChar(16)
+  port      Int
+  hostname  String?  @default("Desconocido") @db.VarChar(128)
+  last_seen DateTime @default(now()) @db.Timestamp(0)
+
+  @@unique([ip, port])
+  @@map("web_servers")
+}
+
+model WebBan {
+  id           Int      @id @default(autoincrement())
+  player_name  String   @db.VarChar(64)
+  player_id    String   @db.VarChar(64)
+  admin_name   String   @db.VarChar(64)
+  ban_reason   String   @db.VarChar(255)
+  ban_created  DateTime @default(now()) @db.Timestamp(0)
+  ban_duration Int
+  server_port  Int      @default(0)
+  is_active    Int      @default(1) @db.TinyInt
+
+  @@index([player_id])
+  @@map("web_bans")
+}
+
+model Cs16Rank {
+  player_id String @id @db.VarChar(64)
+  name      String @db.VarChar(64)
+  kills     Int    @default(0)
+  deaths    Int    @default(0)
+  headshots Int    @default(0)
+  exp       Int    @default(0)
+  ip        String @db.VarChar(16)
+
+  @@map("cs16_rank")
+}
+
+model WebTicket {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  subject    String   @db.VarChar(255)
+  category   String   @db.VarChar(64)
+  priority   String   @db.VarChar(64)
+  status     String   @default("open") @db.VarChar(32)
+  created_at DateTime @default(now()) @db.Timestamp(0)
+
+  user       WebUser  @relation(fields: [user_id], references: [id])
+  messages   WebTicketMessage[]
+
+  @@index([user_id])
+  @@map("web_tickets")
+}
+
+model WebTicketMessage {
+  id         Int      @id @default(autoincrement())
+  ticket_id  Int
+  user_id    Int
+  message    String   @db.Text
+  created_at DateTime @default(now()) @db.Timestamp(0)
+
+  ticket     WebTicket @relation(fields: [ticket_id], references: [id])
+  user       WebUser   @relation(fields: [user_id], references: [id])
+
+  @@index([ticket_id])
+  @@index([user_id])
+  @@map("web_ticket_messages")
+}
+
+model WebLog {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  action     String   @db.VarChar(255)
+  ip_address String   @db.VarChar(45)
+  created_at DateTime @default(now()) @db.Timestamp(0)
+
+  user       WebUser  @relation(fields: [user_id], references: [id])
+
+  @@index([user_id])
+  @@map("web_logs")
+}
